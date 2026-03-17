@@ -1,71 +1,71 @@
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
+
+import ResponsiveContainer from "../../src/responsive/ResponsiveContainer";
 
 import ClientsSection from "../../src/components/dashboard/ClientsSection";
 import DashboardHeader from "../../src/components/dashboard/DashboardHeader";
 import StatsCards from "../../src/components/dashboard/StatsCards";
-
 import CustomizeColumnsModal from "../../src/components/dashboard/CustomizeColumnsModal";
 
 import {
-    COLUMN_STORAGE_KEY,
-    defaultColumns,
-    mergeSavedColumns
+  COLUMN_STORAGE_KEY,
+  defaultColumns,
+  mergeSavedColumns
 } from "../../src/constants/clientColumns";
+
+import { getStorage, setStorage } from "../../src/platform/storage";
 
 export default function Dashboard() {
 
-  // Column configuration (visibility + order)
   const [columns, setColumns] = useState<any[]>([]);
-
-  // Controls modal visibility
   const [showCustomize, setShowCustomize] = useState(false);
 
-  // LOAD saved column settings
+  // LOAD saved column settings (mobile + web safe)
   useEffect(() => {
+    async function loadColumns() {
+      const saved = await getStorage(COLUMN_STORAGE_KEY);
 
-    const saved = localStorage.getItem(COLUMN_STORAGE_KEY);
-
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      setColumns(mergeSavedColumns(parsed));
-    } else {
-      setColumns(defaultColumns);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setColumns(mergeSavedColumns(parsed));
+      } else {
+        setColumns(defaultColumns);
+      }
     }
 
+    loadColumns();
   }, []);
 
-  // SAVE column settings whenever they change
+  // SAVE column settings
   useEffect(() => {
-
-    if (columns.length > 0) {
-      localStorage.setItem(
-        COLUMN_STORAGE_KEY,
-        JSON.stringify(columns)
-      );
+    async function saveColumns() {
+      if (columns.length > 0) {
+        await setStorage(
+          COLUMN_STORAGE_KEY,
+          JSON.stringify(columns)
+        );
+      }
     }
 
+    saveColumns();
   }, [columns]);
 
   return (
-
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-    >
+    <ResponsiveContainer>
 
       {/* HEADER */}
       <DashboardHeader
         onCustomizeColumns={() => setShowCustomize(true)}
       />
 
-      {/* STATS CARDS */}
+      {/* STATS */}
       <StatsCards />
 
-      {/* CLIENTS TABLE */}
+      {/* CLIENTS */}
       <ClientsSection columns={columns} />
 
-      {/* CUSTOMIZE COLUMNS MODAL */}
+      {/* MODAL */}
       <CustomizeColumnsModal
         visible={showCustomize}
         columns={columns}
@@ -73,20 +73,13 @@ export default function Dashboard() {
         onClose={() => setShowCustomize(false)}
       />
 
-    </ScrollView>
-
+    </ResponsiveContainer>
   );
 }
 
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
     backgroundColor: "#F8FAFC"
-  },
-
-  content: {
-    padding: 24
   }
-
 });

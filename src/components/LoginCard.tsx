@@ -15,9 +15,14 @@ import { useRouter } from "expo-router";
 import { detectLoginType } from "../hooks/useLoginDetect";
 import { loginUser } from "../utils/auth";
 
+import { useDevice } from "../responsive/useDevice";
+
+import { ScrollView } from "react-native";
+
 export default function LoginScreen(){
 
 const router = useRouter();
+const device = useDevice();
 
 const [password,setPassword] = useState("");
 const [loginInput,setLoginInput] = useState("");
@@ -77,7 +82,7 @@ setCanResend(false);
 
 const interval = setInterval(()=>{
 
-setTimer(prev => {
+ setTimer((prev: number) => { 
 
 if(prev <= 1){
 clearInterval(interval);
@@ -101,7 +106,7 @@ const filteredCountries = countries.filter(c =>
 c.name.toLowerCase().includes(search.toLowerCase())
 );
 
-const handleInputChange = (value) => {
+const handleInputChange = (value: string) => {
 
 setLoginInput(value);
 
@@ -109,7 +114,7 @@ const type = detectLoginType(value);
 
 setLoginType(type);
 
-if(type === "phone" && loginInput.length === 0){
+if(type === "phone" && value.length === 0){
 setCountryOpen(true);
 }else if(type !== "phone"){
 setCountryOpen(false);
@@ -168,7 +173,7 @@ setCanResend(false);
 
 };
 
-const formatTime = (seconds) => {
+const formatTime = (seconds: number) => {
 
 const m = Math.floor(seconds/60);
 const s = seconds % 60;
@@ -179,11 +184,22 @@ return `${m}:${s < 10 ? "0"+s : s}`;
 
 return(
 
-<View style={styles.page}>
+<ScrollView contentContainerStyle={styles.page}>
 
-<View style={styles.card}>
+<View
+  style={[
+    styles.card,
+    device === "mobile" && styles.cardMobile,
+    device === "tablet" && styles.cardTablet
+  ]}
+>
 
-<View style={styles.leftPanel}>
+<View
+  style={[
+    styles.leftPanel,
+    device === "mobile" && styles.leftMobile
+  ]}
+>
 
 <View style={styles.logoRow}>
 <View style={styles.logoBox}>
@@ -199,7 +215,12 @@ Bojhan{"\n"}Billing System
 
 </View>
 
-<View style={styles.rightPanel}>
+<View
+  style={[
+    styles.rightPanel,
+    device === "mobile" && styles.rightMobile
+  ]}
+>
 
 {resetStep === 0 && step === 1 && (
 
@@ -535,14 +556,14 @@ Save Password
 
 </View>
 
-</View>
+</ScrollView>
 
 );
 
 }
 const styles = StyleSheet.create({
 page:{
-flex:1,
+flexGrow:1,
 backgroundColor:"#eef2f7",
 justifyContent:"center",
 alignItems:"center"
@@ -732,6 +753,29 @@ countryItem:{
 flexDirection:"row",
 justifyContent:"space-between",
 padding:12
-}
+},
+
+cardMobile: {
+  width: "100%",
+  height: "auto",
+  flexDirection: "column"
+},
+
+cardTablet: {
+  width: 800,
+  height: 560
+},
+
+leftMobile: {
+  width: "100%",
+  height: 220
+},
+
+rightMobile: {
+  width: "100%",
+  paddingHorizontal: 20,
+  paddingVertical: 30
+},
 
 });
+

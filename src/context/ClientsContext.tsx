@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { getStorage, setStorage } from "../platform/storage";
 
 const STORAGE_KEY = "clients_storage";
 
@@ -43,8 +44,7 @@ const normalizeClient = (client: any): Client => ({
     client.clientName ||
     client.contactPersonName,
 
-  city:
-    client.city,
+  city: client.city,
 
   phone:
     client.phone ||
@@ -69,69 +69,83 @@ export const ClientsProvider = ({ children }: any) => {
 
   const [clients, setClients] = useState<Client[]>([]);
 
-  /* ---------- LOAD CLIENTS ---------- */
+  /* ---------- LOAD CLIENTS (mobile safe) ---------- */
 
   useEffect(() => {
 
-    const stored = localStorage.getItem(STORAGE_KEY);
+    async function loadClients() {
 
-    if (stored) {
+      const stored = await getStorage(STORAGE_KEY);
 
-      const parsed = JSON.parse(stored);
+      if (stored) {
 
-      setClients(parsed.map(normalizeClient));
+        const parsed = JSON.parse(stored);
+        setClients(parsed.map(normalizeClient));
 
-    } else {
+      } else {
 
-      const defaultClients: Client[] = [
+        const defaultClients: Client[] = [
 
-        {
-          id: 1,
-          restaurantName: "The Golden Spoon",
-          clientName: "Michael Chen",
-          city: "San Francisco",
-          status: "Active",
-          paymentStatus: "Paid",
-          nextRenewal: "Feb 01, 2026",
-          email: "michael@goldenspoon.com",
-          phone: "+1 9988776655",
-          subscriptionPlan: "Pro",
-          numberOfOutlets: 3,
-          address: "Market Street"
-        },
+          {
+            id: 1,
+            restaurantName: "The Golden Spoon",
+            clientName: "Michael Chen",
+            city: "San Francisco",
+            status: "Active",
+            paymentStatus: "Paid",
+            nextRenewal: "Feb 01, 2026",
+            email: "michael@goldenspoon.com",
+            phone: "+1 9988776655",
+            subscriptionPlan: "Pro",
+            numberOfOutlets: 3,
+            address: "Market Street"
+          },
 
-        {
-          id: 2,
-          restaurantName: "Pasta Paradise",
-          clientName: "Sofia Rodriguez",
-          city: "Austin",
-          status: "Active",
-          paymentStatus: "Due",
-          nextRenewal: "Feb 10, 2026",
-          email: "sofia@pastaparadise.com",
-          phone: "+1 9988776644",
-          subscriptionPlan: "Basic",
-          numberOfOutlets: 1,
-          address: "Austin Downtown"
-        }
+          {
+            id: 2,
+            restaurantName: "Pasta Paradise",
+            clientName: "Sofia Rodriguez",
+            city: "Austin",
+            status: "Active",
+            paymentStatus: "Due",
+            nextRenewal: "Feb 10, 2026",
+            email: "sofia@pastaparadise.com",
+            phone: "+1 9988776644",
+            subscriptionPlan: "Basic",
+            numberOfOutlets: 1,
+            address: "Austin Downtown"
+          }
 
-      ];
+        ];
 
-      setClients(defaultClients);
+        setClients(defaultClients);
 
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(defaultClients)
-      );
+        await setStorage(
+          STORAGE_KEY,
+          JSON.stringify(defaultClients)
+        );
+
+      }
 
     }
+
+    loadClients();
 
   }, []);
 
   /* ---------- SAVE CLIENTS ---------- */
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
+
+    async function saveClients() {
+      await setStorage(
+        STORAGE_KEY,
+        JSON.stringify(clients)
+      );
+    }
+
+    saveClients();
+
   }, [clients]);
 
   /* ---------- ADD CLIENT ---------- */
@@ -147,29 +161,24 @@ export const ClientsProvider = ({ children }: any) => {
 
   };
 
-  /* ---------- UPDATE CLIENT (FIXED) ---------- */
+  /* ---------- UPDATE CLIENT ---------- */
 
   const updateClient = (updatedClient: Client) => {
 
     setClients(prev =>
-
       prev.map(client => {
 
-        if (client.id !== updatedClient.id) return client;
-
-        /* merge old + new data */
+        if (client.id !== updatedClient.id)
+          return client;
 
         const mergedClient = {
           ...client,
           ...updatedClient
         };
 
-        /* normalize after merge */
-
         return normalizeClient(mergedClient);
 
       })
-
     );
 
   };
